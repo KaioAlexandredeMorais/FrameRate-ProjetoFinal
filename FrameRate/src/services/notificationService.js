@@ -34,16 +34,37 @@ export function nextEvening() {
   return date;
 }
 
-export async function scheduleMovieReminder(title, date = nextEvening()) {
+async function scheduleAt({ title, body, date }) {
   const allowed = await ensurePermission();
   if (!allowed) return null;
 
   await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Hora do cinema 🎬',
-      body: `Que tal assistir "${title}" hoje?`,
-    },
+    content: { title, body },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
   });
   return date;
+}
+
+// Lembrete em uma data/hora escolhida
+export function scheduleMovieReminder(title, date = nextEvening()) {
+  return scheduleAt({
+    title: 'Hora do cinema 🎬',
+    body: `Que tal assistir "${title}" hoje?`,
+    date,
+  });
+}
+
+// Data da notificação de estreia: às 9h do dia de lançamento
+export function releaseNotificationDate(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day, 9, 0, 0, 0);
+}
+
+// Avisa no dia da estreia
+export function scheduleReleaseReminder(title, date) {
+  return scheduleAt({
+    title: 'Estreia hoje 🍿',
+    body: `"${title}" chega hoje aos cinemas. Bora assistir?`,
+    date,
+  });
 }

@@ -33,7 +33,8 @@
           "photosPermission": "O FrameRate precisa acessar suas fotos para você escolher a foto de perfil."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@react-native-community/datetimepicker"
     ]
   }
 }

@@ -15,7 +15,7 @@ function ReviewCard({ review, onPress }) {
           {review.year ? <Text style={styles.year}> ({review.year})</Text> : null}
         </Text>
         <StarRating value={review.rating} size={16} />
-        <Text style={styles.date}>Assistido em {formatDate(review.watchedAt)}</Text>
+        <Text style={styles.date}>Avaliado em {formatDate(review.watchedAt)}</Text>
         {review.text ? (
           <Text style={styles.text} numberOfLines={3}>
             {review.text}

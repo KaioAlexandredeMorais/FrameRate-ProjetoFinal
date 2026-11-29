@@ -1,11 +1,21 @@
 import { useState } from 'react';
-import { View, Text, Image, ScrollView, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+} from 'react-native';
 import { Screen, AppInput, AppButton } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { authErrorMessage } from '../services/authService';
 import { validateLogin } from '../utils/validators';
 import { colors, spacing, typography } from '../theme';
 
+// Amarelo das estrelas da logo
 const RATE_COLOR = '#FFC83D';
 
 export default function LoginScreen({ navigation }) {
@@ -34,8 +44,15 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.content}>
           <View style={styles.brand}>
             <Image
               source={require('../../assets/framerate-logo.png')}
@@ -78,6 +95,14 @@ export default function LoginScreen({ navigation }) {
               Não tem conta? <Text style={styles.registerLink}>Cadastre-se</Text>
             </Text>
           </Pressable>
+          </View>
+
+          <View style={styles.tmdb}>
+            <Text style={styles.tmdbText}>
+              This product uses the TMDB API but is not endorsed or certified.
+            </Text>
+            <Image source={require('../../assets/tmdb-logo.png')} style={styles.tmdbLogo} resizeMode="contain" />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -85,6 +110,25 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  tmdb: {
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+  },
+  tmdbLogo: {
+    width: 56,
+    height: 24,
+    marginBottom: spacing.xs + 2,
+  },
+  tmdbText: {
+    color: colors.textSecondary,
+    fontSize: 10,
+    textAlign: 'center',
+    paddingHorizontal: spacing.lg,
+  },
   brand: {
     alignItems: 'center',
     marginBottom: spacing.xl,

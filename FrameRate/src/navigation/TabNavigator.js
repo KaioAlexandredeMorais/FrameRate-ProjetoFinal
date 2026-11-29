@@ -44,11 +44,7 @@ function TabNavigator() {
           }
 
           return (
-            <Ionicons
-              name={iconName}
-              size={size}
-              color={color}
-            />
+            <Ionicons name={iconName} size={size} color={color} />
           );
         },
       })}

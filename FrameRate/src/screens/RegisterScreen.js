@@ -37,31 +37,9 @@ export default function RegisterScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }} keyboardShouldPersistTaps="handled">
           <AppInput label="Nome" value={name} onChangeText={setName} error={errors.name} placeholder="Seu nome" />
-          <AppInput
-            label="E-mail"
-            value={email}
-            onChangeText={setEmail}
-            error={errors.email}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            placeholder="voce@email.com"
-          />
-          <AppInput
-            label="Senha"
-            value={password}
-            onChangeText={setPassword}
-            error={errors.password}
-            secureTextEntry
-            placeholder="Mínimo 6 caracteres"
-          />
-          <AppInput
-            label="Confirmar senha"
-            value={confirm}
-            onChangeText={setConfirm}
-            error={errors.confirm}
-            secureTextEntry
-            placeholder="Repita a senha"
-          />
+          <AppInput label="E-mail" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" placeholder="voce@email.com" />
+          <AppInput label="Senha" value={password} onChangeText={setPassword} error={errors.password} secureTextEntry placeholder="Mínimo 6 caracteres" />
+          <AppInput label="Confirmar senha" value={confirm} onChangeText={setConfirm} error={errors.confirm} secureTextEntry placeholder="Repita a senha" />
 
           {formError ? (
             <Text style={{ color: colors.error, marginBottom: spacing.md }}>{formError}</Text>

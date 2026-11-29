@@ -2,7 +2,6 @@ import { collection, addDoc, doc, updateDoc, deleteDoc, query, where, getDocs, s
 import { db } from './firebase';
 
 const reviewsRef = collection(db, 'reviews');
-
 const toMillis = (ts) => ts?.toMillis?.() ?? 0;
 
 export async function createReview(data) {

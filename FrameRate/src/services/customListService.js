@@ -1,24 +1,9 @@
-
-import {
-  collection,
-  doc,
-  addDoc,
-  getDocs,
-  getDoc,
-  query,
-  where,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  runTransaction,
-} from 'firebase/firestore';
-
+import { collection, doc, addDoc, getDocs, getDoc, query, where, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { db } from './firebase';
 
-// Referência à coleção de listas personalizadas.
 const customListsRef = collection(db, 'customLists');
 
-// Cria uma nova lista para o usuário.
+// Cria uma nova lista para o usuário
 export async function createCustomList(userId, list) {
   const data = {
     userId,
@@ -39,7 +24,7 @@ export async function createCustomList(userId, list) {
   };
 }
 
-// Busca somente as listas do usuário autenticado.
+// Busca somente as listas do usuário autenticado
 export async function getUserCustomLists(userId) {
   const q = query(
     customListsRef,
@@ -60,7 +45,7 @@ export async function getUserCustomLists(userId) {
     );
 }
 
-// Atualiza nome, tag ou descrição.
+// Atualiza nome, tag ou descrição
 export async function updateCustomList(listId, changes) {
   const allowed = ['name', 'tag', 'description'];
 
@@ -78,7 +63,7 @@ export async function updateCustomList(listId, changes) {
   await updateDoc(doc(db, 'customLists', listId), data);
 }
 
-// Adiciona um filme à lista, evitando duplicatas.
+// Adiciona um filme à lista, evitando duplicatas
 export async function addMovieToCustomList(listId, movie) {
   const ref = doc(db, 'customLists', listId);
 
@@ -110,7 +95,7 @@ export async function addMovieToCustomList(listId, movie) {
   });
 }
 
-// Remove um filme da lista.
+// Remove um filme da lista
 export async function removeMovieFromCustomList(listId, movieId) {
   const ref = doc(db, 'customLists', listId);
 
@@ -132,7 +117,7 @@ export async function removeMovieFromCustomList(listId, movieId) {
   });
 }
 
-// Exclui uma lista personalizada.
+// Exclui uma lista personalizada
 export async function deleteCustomList(listId) {
   await deleteDoc(doc(db, 'customLists', listId));
 }

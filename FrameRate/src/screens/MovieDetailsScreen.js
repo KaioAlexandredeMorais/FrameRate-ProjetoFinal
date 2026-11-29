@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, FlatList, ScrollView, ActivityIndicator, Alert, Linking, Pressable, Modal, useWindowDimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  FlatList,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  Modal,
+  useWindowDimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { Screen, AppButton } from '../components';
@@ -11,6 +24,7 @@ import { getMovieReviews } from '../services/communityReviewsService';
 import { formatDate as formatDateBR, toDate } from '../utils/format';
 import { colors, spacing, typography } from '../theme';
 
+// Amarelo das estrelas (mesmo da logo)
 const STAR_COLOR = '#FFC83D';
 
 const TABS = [
@@ -25,6 +39,7 @@ const PROVIDER_GROUPS = [
   { key: 'buy', label: 'Comprar' },
 ];
 
+// Prefere trailers oficiais; se não houver nenhum, usa teasers
 function pickTrailers(videos = []) {
   const youtube = videos.filter((v) => v.site === 'YouTube');
   const trailers = youtube.filter((v) => v.type === 'Trailer');
@@ -45,6 +60,7 @@ function formatRuntime(minutes) {
   return h > 0 ? `${h}h ${m}min` : `${m}min`;
 }
 
+// Data de lançamento vem da TMDB como "AAAA-MM-DD"
 function formatReleaseDate(isoDate) {
   if (!isoDate) return null;
   const [year, month, day] = isoDate.split('-');
@@ -55,7 +71,12 @@ function Stars({ rating = 0, size = 14 }) {
   return (
     <View style={styles.stars}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Ionicons key={n} name={n <= rating ? 'star' : 'star-outline'} size={size} color={STAR_COLOR} />
+        <Ionicons
+          key={n}
+          name={n <= rating ? 'star' : 'star-outline'}
+          size={size}
+          color={STAR_COLOR}
+        />
       ))}
     </View>
   );
@@ -65,7 +86,18 @@ function MovieDetailsScreen({ navigation, route }) {
   const movieId = route?.params?.movieId;
   const { user } = useAuth();
   const { width: windowWidth } = useWindowDimensions();
-  const { getReviewByMovie, isInWatchlist, addToWatchlist, removeFromWatchlist, customLists = [], addMovieToCustomList, removeMovieFromCustomList } = useMovies();
+
+  // Estado global: avaliações, "Quero ver" e listas personalizadas
+  const {
+    getReviewByMovie,
+    isInWatchlist,
+    addToWatchlist,
+    removeFromWatchlist,
+    customLists = [],
+    addMovieToCustomList,
+    removeMovieFromCustomList,
+  } = useMovies();
+
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -78,7 +110,9 @@ function MovieDetailsScreen({ navigation, route }) {
   const [busyKey, setBusyKey] = useState(null);
   const [community, setCommunity] = useState({ items: [], loading: false, error: null });
   const [reviewsReload, setReviewsReload] = useState(0);
+
   const myReview = movieId ? getReviewByMovie(movieId) : undefined;
+  // Muda quando a avaliação do usuário é criada/editada, para recarregar a aba
   const myReviewKey = myReview ? `${myReview.id}|${myReview.rating}|${myReview.text ?? ''}` : 'none';
 
   const load = useCallback(async () => {
@@ -95,6 +129,7 @@ function MovieDetailsScreen({ navigation, route }) {
       setMovie(data);
       setCollection(null);
       setPlayingKey(null);
+      // A coleção é secundária: se falhar, a tela continua normal
       if (data.belongs_to_collection?.id) {
         getCollection(data.belongs_to_collection.id)
           .then(setCollection)
@@ -111,6 +146,7 @@ function MovieDetailsScreen({ navigation, route }) {
     load();
   }, [load]);
 
+  // Avaliações dos outros usuários: buscadas ao abrir o filme (para mostrar o contador na aba)
   useEffect(() => {
     if (!movieId) return undefined;
 
@@ -158,6 +194,7 @@ function MovieDetailsScreen({ navigation, route }) {
   const releaseDate = formatReleaseDate(movie.release_date);
   const director = movie.credits?.crew?.find((p) => p.job === 'Director');
   const cast = (movie.credits?.cast || []).slice(0, 15);
+
   const trailers = pickTrailers(movie.videos?.results);
   const providerGroups = PROVIDER_GROUPS.map((g) => ({
     ...g,
@@ -171,8 +208,9 @@ function MovieDetailsScreen({ navigation, route }) {
   const hasCollection = collectionParts.length > 0;
   const activeRelatedTab = hasCollection ? relatedTab : 'related';
   const relatedMovies = activeRelatedTab === 'collection' ? collectionParts : recommendations;
-  const playerWidth = windowWidth - spacing.md * 2;
+  const playerWidth = windowWidth - spacing.md * 2; // Screen usa spacing.md de padding
 
+  // Resumo salvo junto com a avaliação e nas listas
   const summary = {
     movieId: movie.id,
     title: movie.title,
@@ -181,10 +219,28 @@ function MovieDetailsScreen({ navigation, route }) {
     year: year ? Number(year) : null,
   };
   const reviewed = Boolean(myReview);
+  // Filme ainda não lançado (data de lançamento depois de hoje) não pode ser avaliado
+  const now = new Date();
+  const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+  const unreleased = Boolean(movie.release_date) && movie.release_date > todayISO && !reviewed;
+
+  function handleReviewPress() {
+    if (unreleased) {
+      Alert.alert(
+        'Ainda não lançado',
+        `Este filme estreia em ${releaseDate}. Você poderá avaliá-lo a partir dessa data.`
+      );
+      return;
+    }
+    navigation.navigate('ReviewForm', { movie: summary });
+  }
   const inWatchlist = isInWatchlist(movie.id);
   const inCustomList = (list) => (list.movies || []).some((m) => m.movieId === movie.id);
   const inAnyList = inWatchlist || customLists.some(inCustomList);
 
+  // Opções da modal: "Quero ver" (some se o filme já foi avaliado) + listas personalizadas
   const listOptions = [
     ...(!reviewed
       ? [{ key: 'watchlist', label: 'Quero ver', subtitle: null, icon: 'bookmark', checked: inWatchlist }]
@@ -217,15 +273,15 @@ function MovieDetailsScreen({ navigation, route }) {
     }
   }
 
+  // push empilha o novo filme, então voltar retorna ao filme anterior
   const openMovie = (m) => {
     if (navigation.push) navigation.push('MovieDetails', { movieId: m.id });
     else navigation.navigate('MovieDetails', { movieId: m.id });
   };
 
+  // Avaliações privadas não aparecem aqui (nem para o autor): ficam só na aba Lista
   const publicItems = community.items.filter((r) => r.isPublic !== false);
-  const communityItems = community.items.filter(
-    (r) => r.isPublic !== false || r.userId === user?.uid
-  );
+  const communityItems = publicItems;
   const communityAverage =
     publicItems.length > 0
       ? publicItems.reduce((sum, r) => sum + (r.rating || 0), 0) / publicItems.length
@@ -234,12 +290,24 @@ function MovieDetailsScreen({ navigation, route }) {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: spacing.xl }}
+      >
         {imageUrl && !imageFailed ? (
-          <Image source={{ uri: imageUrl }} style={styles.poster} onError={() => setImageFailed(true)} />
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.poster}
+            onError={() => setImageFailed(true)}
+          />
         ) : (
           <View style={[styles.poster, styles.posterPlaceholder]}>
-            <Image source={require('../../assets/no-image-small.png')} style={styles.noImageIcon} resizeMode="contain" />
+            <Image
+              source={require('../../assets/no-image-small.png')}
+              style={styles.noImageIcon}
+              resizeMode="contain"
+            />
           </View>
         )}
 
@@ -266,21 +334,43 @@ function MovieDetailsScreen({ navigation, route }) {
           </View>
         )}
 
+        {/* Ações: lista e avaliação */}
         <View style={styles.actions}>
-          <Pressable style={[styles.actionButton, { marginRight: spacing.sm }]} onPress={() => setListModalVisible(true)}>
-            <Ionicons name={inAnyList ? 'bookmark' : 'bookmark-outline'} size={22} color={inAnyList ? colors.primary : colors.text} />
+          <Pressable
+            style={[styles.actionButton, { marginRight: spacing.sm }]}
+            onPress={() => setListModalVisible(true)}
+          >
+            <Ionicons
+              name={inAnyList ? 'bookmark' : 'bookmark-outline'}
+              size={22}
+              color={inAnyList ? colors.primary : colors.text}
+            />
             <Text style={styles.actionLabel}>{inAnyList ? 'Na lista' : '+ Lista'}</Text>
           </Pressable>
 
-          <Pressable style={styles.actionButton} onPress={() => navigation.navigate('ReviewForm', { movie: summary })}>
-            <Ionicons name={reviewed ? 'star' : 'star-outline'} size={22} color={reviewed ? STAR_COLOR : colors.text} />
-            <Text style={styles.actionLabel}>{reviewed ? 'Avaliado' : 'Avaliar'}</Text>
+          <Pressable
+            style={[styles.actionButton, unreleased && styles.actionDisabled]}
+            onPress={handleReviewPress}
+          >
+            <Ionicons
+              name={reviewed ? 'star' : 'star-outline'}
+              size={22}
+              color={reviewed ? STAR_COLOR : colors.text}
+            />
+            <Text style={styles.actionLabel}>
+              {reviewed ? 'Avaliado' : unreleased ? 'Em breve' : 'Avaliar'}
+            </Text>
           </Pressable>
         </View>
 
+        {/* Abas */}
         <View style={styles.tabBar}>
           {TABS.map((t) => (
-            <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tabItem, tab === t.key && styles.tabItemActive]}>
+            <Pressable
+              key={t.key}
+              onPress={() => setTab(t.key)}
+              style={[styles.tabItem, tab === t.key && styles.tabItemActive]}
+            >
               <Text style={[styles.tabLabel, tab === t.key && styles.tabLabelActive]}>
                 {t.key === 'reviews' && reviewsCount !== null
                   ? `${t.label} (${reviewsCount})`
@@ -380,9 +470,6 @@ function MovieDetailsScreen({ navigation, route }) {
                           <Text style={styles.reviewName} numberOfLines={1}>
                             {name}
                             {mine ? <Text style={styles.reviewMine}> · Você</Text> : null}
-                            {review.isPublic === false ? (
-                              <Text style={styles.reviewDate}> · Privada</Text>
-                            ) : null}
                           </Text>
                           {watched ? (
                             <Text style={styles.reviewDate}>Assistido em {formatDateBR(watched)}</Text>
@@ -408,10 +495,19 @@ function MovieDetailsScreen({ navigation, route }) {
             {trailers.map((video) => (
               <View key={video.id} style={styles.trailerCard}>
                 {playingKey === video.key ? (
-                  <YoutubePlayer height={Math.round((playerWidth * 9) / 16)} width={playerWidth} videoId={video.key} play />
+                  <YoutubePlayer
+                    height={Math.round((playerWidth * 9) / 16)}
+                    width={playerWidth}
+                    videoId={video.key}
+                    play
+                  />
                 ) : (
                   <Pressable onPress={() => setPlayingKey(video.key)} style={styles.trailerThumbWrap}>
-                    <Image source={{ uri: `https://i.ytimg.com/vi/${video.key}/hqdefault.jpg` }} style={styles.trailerThumb} resizeMode="cover" />
+                    <Image
+                      source={{ uri: `https://i.ytimg.com/vi/${video.key}/hqdefault.jpg` }}
+                      style={styles.trailerThumb}
+                      resizeMode="cover"
+                    />
                     <View style={styles.playBadge}>
                       <Ionicons name="play" size={28} color="#fff" />
                     </View>
@@ -430,6 +526,7 @@ function MovieDetailsScreen({ navigation, route }) {
           </View>
         )}
 
+        {/* Abaixo das abas, sempre visíveis: relacionados e onde assistir */}
         {(hasCollection || recommendations.length > 0) && (
           <>
             {hasCollection ? (
@@ -438,8 +535,14 @@ function MovieDetailsScreen({ navigation, route }) {
                   { key: 'collection', label: 'Coleção' },
                   { key: 'related', label: 'Relacionados' },
                 ].map((s) => (
-                  <Pressable key={s.key} onPress={() => setRelatedTab(s.key)} style={[styles.segment, activeRelatedTab === s.key && styles.segmentActive]}>
-                    <Text style={[styles.segmentText, activeRelatedTab === s.key && styles.segmentTextActive]}>
+                  <Pressable
+                    key={s.key}
+                    onPress={() => setRelatedTab(s.key)}
+                    style={[styles.segment, activeRelatedTab === s.key && styles.segmentActive]}
+                  >
+                    <Text
+                      style={[styles.segmentText, activeRelatedTab === s.key && styles.segmentTextActive]}
+                    >
                       {s.label}
                     </Text>
                   </Pressable>
@@ -497,7 +600,13 @@ function MovieDetailsScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      <Modal visible={listModalVisible} transparent animationType="fade" onRequestClose={() => setListModalVisible(false)}>
+      {/* Modal: escolher em qual lista guardar o filme */}
+      <Modal
+        visible={listModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setListModalVisible(false)}
+      >
         <Pressable style={styles.modalBackdrop} onPress={() => setListModalVisible(false)}>
           <Pressable style={styles.modalSheet} onPress={() => {}}>
             <Text style={styles.modalTitle}>Adicionar à lista</Text>
@@ -507,8 +616,17 @@ function MovieDetailsScreen({ navigation, route }) {
 
             <ScrollView style={styles.modalList} showsVerticalScrollIndicator={false}>
               {listOptions.map((option) => (
-                <Pressable key={option.key} style={styles.optionRow} onPress={() => toggleListOption(option)} disabled={Boolean(busyKey)}>
-                  <Ionicons name={option.icon === 'bookmark' ? 'bookmark-outline' : 'list-outline'} size={22} color={colors.text} />
+                <Pressable
+                  key={option.key}
+                  style={styles.optionRow}
+                  onPress={() => toggleListOption(option)}
+                  disabled={Boolean(busyKey)}
+                >
+                  <Ionicons
+                    name={option.icon === 'bookmark' ? 'bookmark-outline' : 'list-outline'}
+                    size={22}
+                    color={colors.text}
+                  />
                   <View style={styles.optionText}>
                     <Text style={styles.optionLabel} numberOfLines={1}>
                       {option.label}
@@ -522,7 +640,11 @@ function MovieDetailsScreen({ navigation, route }) {
                   {busyKey === option.key ? (
                     <ActivityIndicator color={colors.primary} />
                   ) : (
-                    <Ionicons name={option.checked ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={option.checked ? colors.primary : colors.textSecondary} />
+                    <Ionicons
+                      name={option.checked ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={24}
+                      color={option.checked ? colors.primary : colors.textSecondary}
+                    />
                   )}
                 </Pressable>
               ))}
@@ -534,7 +656,11 @@ function MovieDetailsScreen({ navigation, route }) {
               )}
             </ScrollView>
 
-            <AppButton title="Concluir" variant="secondary" onPress={() => setListModalVisible(false)} />
+            <AppButton
+              title="Concluir"
+              variant="secondary"
+              onPress={() => setListModalVisible(false)}
+            />
           </Pressable>
         </Pressable>
       </Modal>
@@ -635,6 +761,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 12,
     paddingVertical: spacing.sm + 2,
+  },
+  actionDisabled: {
+    opacity: 0.45,
   },
   actionLabel: {
     color: colors.text,
