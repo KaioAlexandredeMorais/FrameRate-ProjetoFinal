@@ -1,25 +1,20 @@
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, Image, ScrollView, KeyboardAvoidingView, Platform, Pressable, StyleSheet } from 'react-native';
+import Constants from 'expo-constants';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen, AppInput, AppButton } from '../components';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { authErrorMessage } from '../services/authService';
 import { validateLogin } from '../utils/validators';
 import { colors, spacing, typography } from '../theme';
 
-// Amarelo das estrelas da logo
 const RATE_COLOR = '#FFC83D';
 
 export default function LoginScreen({ navigation }) {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
+  const version = Constants.expoConfig?.version;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -44,21 +39,11 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <Screen>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>
           <View style={styles.brand}>
-            <Image
-              source={require('../../assets/framerate-logo.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
+            <Image source={require('../../assets/framerate-logo.png')} style={styles.logoImage} resizeMode="contain" />
             <Text style={styles.logoText}>
               <Text style={styles.frame}>Frame</Text>
               <Text style={styles.rate}>Rate</Text>
@@ -66,23 +51,8 @@ export default function LoginScreen({ navigation }) {
             </Text>
           </View>
 
-          <AppInput
-            label="E-mail"
-            value={email}
-            onChangeText={setEmail}
-            error={errors.email}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            placeholder="voce@email.com"
-          />
-          <AppInput
-            label="Senha"
-            value={password}
-            onChangeText={setPassword}
-            error={errors.password}
-            secureTextEntry
-            placeholder="Sua senha"
-          />
+          <AppInput label="E-mail" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" placeholder="voce@email.com" />
+          <PasswordInput label="Senha" value={password} onChangeText={setPassword} error={errors.password} placeholder="Sua senha" />
 
           {formError ? (
             <Text style={{ color: colors.error, marginBottom: spacing.md }}>{formError}</Text>
@@ -105,11 +75,24 @@ export default function LoginScreen({ navigation }) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {version ? (
+        <Text style={[styles.version, { bottom: insets.bottom + spacing.xs }]} pointerEvents="none">
+          v{version}
+        </Text>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  version: {
+    position: 'absolute',
+    right: spacing.md,
+    color: colors.textSecondary,
+    fontSize: 10,
+    opacity: 0.7,
+  },
   content: {
     flex: 1,
     justifyContent: 'center',
