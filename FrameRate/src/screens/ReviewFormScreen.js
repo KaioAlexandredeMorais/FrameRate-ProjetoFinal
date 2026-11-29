@@ -107,11 +107,7 @@ function ReviewFormScreen({ navigation, route }) {
             ].map((opt) => {
               const active = isPublic === opt.value;
               return (
-                <Pressable
-                  key={opt.label}
-                  onPress={() => setIsPublic(opt.value)}
-                  style={[styles.visibilityOption, active && styles.visibilityActive]}
-                >
+                <Pressable key={opt.label} onPress={() => setIsPublic(opt.value)} style={[styles.visibilityOption, active && styles.visibilityActive]}>
                   <Ionicons name={opt.icon} size={18} color={active ? colors.primary : colors.textSecondary} />
                   <Text style={[styles.visibilityText, active && styles.visibilityTextActive]}>{opt.label}</Text>
                 </Pressable>
