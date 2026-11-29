@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Screen, EmptyState, Loading, FilterChips, ReviewCard, WatchlistItem, PosterThumb } from '../components';
+import { Screen, EmptyState, Loading, ReviewCard, WatchlistItem, PosterThumb } from '../components';
 import { useMovies } from '../context/MoviesContext';
 import ReminderModal from '../components/ReminderModal';
 import { scheduleMovieReminder, scheduleReleaseReminder } from '../services/notificationService';
@@ -14,13 +14,6 @@ const TABS = {
   WATCHLIST: 'watchlist',
   CUSTOM: 'custom',
 };
-
-const RATING_OPTIONS = [
-  { value: 0, label: 'Qualquer nota' },
-  { value: 3, label: '★ 3 ou mais' },
-  { value: 4, label: '★ 4 ou mais' },
-  { value: 5, label: '★ 5' },
-];
 
 const toSummary = (item) => ({
   movieId: item.movieId,
@@ -68,45 +61,15 @@ function ListFormModal({ visible, title, submitLabel, initial, onSubmit, onClose
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.modalBackground}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardAvoidingView style={styles.modalBackground} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.modalContent}>
           <Text style={styles.modalTitle}>{title}</Text>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Nome da lista"
-            placeholderTextColor={colors.textSecondary}
-            value={name}
-            onChangeText={setName}
-            maxLength={40}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Tag (ex.: ação, favoritos)"
-            placeholderTextColor={colors.textSecondary}
-            value={tag}
-            onChangeText={setTag}
-            autoCapitalize="none"
-            maxLength={24}
-          />
-          <TextInput
-            style={[styles.input, styles.descriptionInput]}
-            placeholder="Descrição da lista"
-            placeholderTextColor={colors.textSecondary}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            maxLength={200}
-          />
+          <TextInput style={styles.input} placeholder="Nome da lista" placeholderTextColor={colors.textSecondary} value={name} onChangeText={setName} maxLength={40} />
+          <TextInput style={styles.input} placeholder="Tag (ex.: ação, favoritos)" placeholderTextColor={colors.textSecondary} value={tag} onChangeText={setTag} autoCapitalize="none" maxLength={24} />
+          <TextInput style={[styles.input, styles.descriptionInput]} placeholder="Descrição da lista" placeholderTextColor={colors.textSecondary} value={description} onChangeText={setDescription} multiline maxLength={200} />
 
-          <Pressable
-            style={[styles.createButton, saving && { opacity: 0.6 }]}
-            onPress={handleSubmit}
-            disabled={saving}
-          >
+          <Pressable style={[styles.createButton, saving && { opacity: 0.6 }]} onPress={handleSubmit} disabled={saving}>
             <Text style={styles.createButtonText}>{saving ? 'Salvando...' : submitLabel}</Text>
           </Pressable>
 
@@ -120,13 +83,6 @@ function ListFormModal({ visible, title, submitLabel, initial, onSubmit, onClose
 }
 
 function ListScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState(TABS.REVIEWS);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedListId, setSelectedListId] = useState(null);
-  const [reminderItem, setReminderItem] = useState(null);
-
   const {
     loading,
     error,
@@ -144,13 +100,20 @@ function ListScreen({ navigation }) {
     deleteCustomList,
     removeMovieFromCustomList,
   } = useMovies();
-
+  
+  const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState(TABS.REVIEWS);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedListId, setSelectedListId] = useState(null);
+  const [reminderItem, setReminderItem] = useState(null);
+  const [filterModal, setFilterModal] = useState(false);
+  const [draftGenre, setDraftGenre] = useState(null);
+  const [draftRating, setDraftRating] = useState(0);
   const isReviews = tab === TABS.REVIEWS;
   const isWatchlist = tab === TABS.WATCHLIST;
   const isCustom = tab === TABS.CUSTOM;
-
   const selectedList = customLists.find((l) => l.id === selectedListId) || null;
-
   const data = isReviews ? filteredReviews : isWatchlist ? filteredWatchlist : customLists;
   const totalWithoutFilters = isReviews
     ? reviews.length
@@ -158,7 +121,25 @@ function ListScreen({ navigation }) {
       ? watchlist.length
       : customLists.length;
 
-  const genreOptions = [{ value: null, label: 'Todos' }, ...genres.map((g) => ({ value: g, label: g }))];
+  const showFilters = !isCustom && (genres.length > 0 || (isReviews && reviews.length > 0));
+  const activeChips = [];
+  if (!isCustom && filters.genre) {
+    activeChips.push({ key: 'genre', label: filters.genre, clear: () => setFilters({ genre: null }) });
+  }
+  if (isReviews && filters.minRating > 0) {
+    activeChips.push({ key: 'rating', label: `★ ${filters.minRating}+`, clear: () => setFilters({ minRating: 0 }) });
+  }
+
+  function openFilterModal() {
+    setDraftGenre(filters.genre);
+    setDraftRating(filters.minRating);
+    setFilterModal(true);
+  }
+
+  function applyFilters() {
+    setFilters(isReviews ? { genre: draftGenre, minRating: draftRating } : { genre: draftGenre });
+    setFilterModal(false);
+  }
 
   async function handleCreate(values) {
     await createCustomList(values);
@@ -247,12 +228,7 @@ function ListScreen({ navigation }) {
 
     if (isWatchlist) {
       return (
-        <WatchlistItem
-          item={item}
-          onPress={(i) => navigation.navigate('MovieDetails', { movieId: i.movieId })}
-          onRemind={setReminderItem}
-          onRemove={handleRemove}
-        />
+        <WatchlistItem item={item} onPress={(i) => navigation.navigate('MovieDetails', { movieId: i.movieId })} onRemind={setReminderItem} onRemove={handleRemove} />
       );
     }
 
@@ -281,51 +257,26 @@ function ListScreen({ navigation }) {
     }
     if (isReviews) {
       return (
-        <EmptyState
-          title="Você ainda não avaliou nenhum filme"
-          message="Abra um filme e toque em “Avaliar” para registrá-lo aqui."
-        />
+        <EmptyState title="Você ainda não avaliou nenhum filme" message="Abra um filme e toque em “Avaliar” para registrá-lo aqui." />
       );
     }
     if (isCustom) {
       return (
-        <EmptyState
-          title="Você ainda não criou listas"
-          message="Toque em “+ Criar lista” para organizar seus filmes do seu jeito."
-        />
+        <EmptyState title="Você ainda não criou listas" message="Toque em “+ Criar lista” para organizar seus filmes do seu jeito." />
       );
     }
     return (
-      <EmptyState
-        title="Sua lista está vazia"
-        message="Toque em “+ Lista” nos detalhes de um filme para guardá-lo aqui."
-      />
+      <EmptyState title="Sua lista está vazia" message="Toque em “+ Lista” nos detalhes de um filme para guardá-lo aqui." />
     );
   }
 
   return (
     <Screen>
-      <ReminderModal
-        visible={Boolean(reminderItem)}
-        movie={reminderItem}
-        onClose={() => setReminderItem(null)}
-        onConfirm={handleConfirmReminder}
-      />
+      <ReminderModal visible={Boolean(reminderItem)} movie={reminderItem} onClose={() => setReminderItem(null)} onConfirm={handleConfirmReminder} />
 
-      <ListFormModal
-        visible={showCreateModal}
-        title="Criar nova lista"
-        submitLabel="Salvar lista"
-        onSubmit={handleCreate}
-        onClose={() => setShowCreateModal(false)}
-      />
+      <ListFormModal visible={showCreateModal} title="Criar nova lista" submitLabel="Salvar lista" onSubmit={handleCreate} onClose={() => setShowCreateModal(false)} />
 
-      <Modal
-        visible={Boolean(selectedList)}
-        animationType="slide"
-        statusBarTranslucent
-        onRequestClose={() => setSelectedListId(null)}
-      >
+      <Modal visible={Boolean(selectedList)} animationType="slide" statusBarTranslucent onRequestClose={() => setSelectedListId(null)}>
         <View
           style={[
             styles.detailRoot,
@@ -362,10 +313,7 @@ function ListScreen({ navigation }) {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: spacing.xl, flexGrow: 1 }}
                 ListEmptyComponent={
-                  <EmptyState
-                    title="Lista vazia"
-                    message="Abra um filme e toque em “+ Lista” para adicioná-lo aqui."
-                  />
+                  <EmptyState title="Lista vazia" message="Abra um filme e toque em “+ Lista” para adicioná-lo aqui." />
                 }
                 renderItem={({ item: movie }) => (
                   <Pressable style={styles.movieRow} onPress={() => openMovieFromList(movie)}>
@@ -417,12 +365,94 @@ function ListScreen({ navigation }) {
         </Pressable>
       )}
 
-      {!isCustom && genres.length > 0 && (
-        <FilterChips options={genreOptions} selected={filters.genre} onSelect={(genre) => setFilters({ genre })} />
+      {showFilters && (
+        <View style={styles.filterRow}>
+          <Pressable style={styles.filterButton} onPress={openFilterModal}>
+            <Ionicons name="options-outline" size={18} color={colors.text} />
+            <Text style={styles.filterButtonText}>Filtros</Text>
+            {activeChips.length > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeChips.length}</Text>
+              </View>
+            )}
+          </Pressable>
+          {activeChips.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.activeScroll}>
+              {activeChips.map((chip) => (
+                <Pressable key={chip.key} style={styles.activeChip} onPress={chip.clear}>
+                  <Text style={styles.activeChipText}>{chip.label}</Text>
+                  <Ionicons name="close" size={14} color={colors.primary} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+        </View>
       )}
-      {isReviews && reviews.length > 0 && (
-        <FilterChips options={RATING_OPTIONS} selected={filters.minRating} onSelect={(minRating) => setFilters({ minRating })} />
-      )}
+
+      <Modal visible={filterModal} transparent animationType="slide" onRequestClose={() => setFilterModal(false)}>
+        <Pressable style={styles.filterBackdrop} onPress={() => setFilterModal(false)}>
+          <Pressable style={[styles.filterSheet, { paddingBottom: insets.bottom + spacing.md }]} onPress={() => {}}>
+            <View style={styles.filterSheetHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.filterSheetTitle}>Filtros</Text>
+                <Text style={styles.filterSheetSubtitle}>
+                  {isReviews ? 'Refine por categoria e nota' : 'Refine por categoria'}
+                </Text>
+              </View>
+              <Pressable onPress={() => setFilterModal(false)} hitSlop={10}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
+              <Text style={styles.filterLabel}>CATEGORIA</Text>
+              <View style={styles.genreGrid}>
+                {[{ value: null, label: 'Todas' }, ...genres.map((g) => ({ value: g, label: g }))].map((g) => {
+                  const active = draftGenre === g.value;
+                  return (
+                    <View key={String(g.value)} style={styles.genreCell}>
+                      <Pressable style={[styles.genreCard, active && styles.genreCardActive]} onPress={() => setDraftGenre(g.value)}>
+                        <Text style={styles.genreName} numberOfLines={1}>
+                          {g.label}
+                        </Text>
+                        {active && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+
+              {isReviews && (
+                <>
+                  <Text style={styles.filterLabel}>NOTA MÍNIMA</Text>
+                  <View style={styles.starsRow}>
+                    {[1, 2, 3, 4, 5].map((n) => {
+                      const filled = n <= draftRating;
+                      return (
+                        <Pressable key={n} style={[styles.starBox, filled && styles.starBoxFilled]} onPress={() => setDraftRating(draftRating === n ? 0 : n)}>
+                          <Ionicons name={filled ? 'star' : 'star-outline'} size={24} color={filled ? '#FFC83D' : colors.textSecondary} />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Text style={styles.starsLabel}>
+                    {draftRating === 0 ? 'Qualquer nota' : `${draftRating} ${draftRating === 1 ? 'estrela' : 'estrelas'} ou mais`}
+                  </Text>
+                </>
+              )}
+            </ScrollView>
+
+            <View style={styles.filterActions}>
+              <Pressable style={styles.filterReset} onPress={() => { setDraftGenre(null); setDraftRating(0); }}>
+                <Text style={styles.filterResetText}>Limpar</Text>
+              </Pressable>
+              <Pressable style={styles.filterApply} onPress={applyFilters}>
+                <Text style={styles.filterApplyText}>Aplicar filtros</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {loading ? (
         <Loading message="Carregando sua lista..." />
@@ -618,6 +648,111 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: spacing.xs,
   },
+
+  // Botão e modal de filtros
+  filterRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginRight: spacing.sm,
+  },
+  filterButtonText: { color: colors.text, fontSize: 13, fontWeight: '600', marginLeft: spacing.xs + 2 },
+  filterBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: spacing.xs + 2,
+    paddingHorizontal: 4,
+  },
+  filterBadgeText: { color: '#0b1511', fontSize: 11, fontWeight: 'bold' },
+  activeScroll: { flex: 1 },
+  activeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(52, 184, 120, 0.16)',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 16,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+    marginRight: spacing.sm,
+  },
+  activeChipText: { color: colors.primary, fontSize: 13, fontWeight: '600', marginRight: 4 },
+  filterBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
+  filterSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: spacing.lg,
+    maxHeight: '85%',
+  },
+  filterSheetHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.sm },
+  filterSheetTitle: { color: colors.text, fontSize: typography.subtitle, fontWeight: 'bold' },
+  filterSheetSubtitle: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
+  filterLabel: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: 'bold',
+    letterSpacing: 1,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  genreGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  genreCell: { width: '50%', padding: 4 },
+  genreCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    borderRadius: 14,
+    paddingHorizontal: spacing.md,
+    height: 48,
+  },
+  genreCardActive: { borderColor: colors.primary, backgroundColor: 'rgba(52, 184, 120, 0.12)' },
+  genreName: { flex: 1, color: colors.text, fontSize: typography.body, fontWeight: '600' },
+  starsRow: { flexDirection: 'row', marginHorizontal: -4 },
+  starBox: {
+    flex: 1,
+    height: 52,
+    marginHorizontal: 4,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  starBoxFilled: { borderColor: '#FFC83D' },
+  starsLabel: {
+    color: colors.text,
+    fontSize: typography.body,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginTop: spacing.md,
+  },
+  filterActions: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
+  filterReset: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
+  filterResetText: { color: colors.textSecondary, fontSize: typography.body, fontWeight: '600' },
+  filterApply: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  filterApplyText: { color: '#0b1511', fontWeight: 'bold', fontSize: 16 },
 
   listContent: {
     paddingTop: spacing.sm,
