@@ -5,25 +5,31 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0F1410"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "O FrameRate usa o reconhecimento de fala para pesquisar por voz.",
+        "NSMicrophoneUsageDescription": "O FrameRate usa o microfone para pesquisar por voz."
+      }
     },
     "android": {
+      "package": "com.kaioalexandre.framerate",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0F1410",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-status-bar",
@@ -34,7 +40,27 @@
         }
       ],
       "expo-notifications",
-      "@react-native-community/datetimepicker"
-    ]
+      "@react-native-community/datetimepicker",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O FrameRate usa o microfone para pesquisar por voz.",
+          "speechRecognitionPermission": "O FrameRate usa o reconhecimento de fala para pesquisar por voz."
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "65a86ed7-8fc9-426c-ac19-def6ccd0dce4"
+      }
+    },
+    "owner": "kaio.alexandre",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/65a86ed7-8fc9-426c-ac19-def6ccd0dce4"
+    }
   }
 }
