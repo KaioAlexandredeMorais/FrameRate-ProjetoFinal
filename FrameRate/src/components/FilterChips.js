@@ -1,26 +1,16 @@
-// codigo-pedro 
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, Pressable, Text, StyleSheet } from 'react-native';
 import { colors, spacing } from '../theme';
 
-// options: [{ value, label }]; o valor `null` representa "Todos".
-function FilterChips({ options, selected, onSelect }) {
+function FilterChips({ options, selected, onSelect, style }) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.scroll}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.scroll, style]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {options.map((option) => {
         const active = option.value === selected;
         return (
-          <Pressable
-            key={String(option.value)}
-            onPress={() => onSelect(option.value)}
-            style={[styles.chip, active && styles.chipActive]}
-          >
-            <Text style={[styles.label, active && styles.labelActive]}>{option.label}</Text>
+          <Pressable key={String(option.value)} onPress={() => onSelect(option.value)} style={[styles.chip, active && styles.chipActive]}>
+            <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -29,20 +19,36 @@ function FilterChips({ options, selected, onSelect }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, marginBottom: spacing.sm },
-  content: { paddingVertical: spacing.xs },
+  scroll: {
+    flexGrow: 0,
+    marginBottom: spacing.sm,
+  },
+  content: {
+    alignItems: 'center',
+    paddingRight: spacing.md,
+  },
   chip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 17,
+    justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 18,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm - 2,
+    borderColor: 'transparent',
     marginRight: spacing.sm,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  label: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
-  labelActive: { color: colors.text },
+  chipActive: {
+    backgroundColor: 'rgba(52, 184, 120, 0.16)',
+    borderColor: colors.primary,
+  },
+  label: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  labelActive: {
+    color: colors.primary,
+  },
 });
 
 export default FilterChips;

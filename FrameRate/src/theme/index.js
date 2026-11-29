@@ -1,4 +1,3 @@
-
 const colors = {
   background: '#101411',
   surface: '#19221C',

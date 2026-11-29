@@ -2,28 +2,28 @@
   "expo": {
     "name": "FrameRate",
     "slug": "FrameRate",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "O FrameRate usa o reconhecimento de fala para pesquisar por voz.",
+        "NSMicrophoneUsageDescription": "O FrameRate usa o microfone para pesquisar por voz."
+      }
     },
     "android": {
+      "package": "com.kaioalexandre.framerate",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0F1410",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-status-bar",
@@ -33,7 +33,37 @@
           "photosPermission": "O FrameRate precisa acessar suas fotos para você escolher a foto de perfil."
         }
       ],
-      "expo-notifications"
-    ]
+      "expo-notifications",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O FrameRate usa o microfone para pesquisar por voz.",
+          "speechRecognitionPermission": "O FrameRate usa o reconhecimento de fala para pesquisar por voz."
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0F1410",
+          "imageWidth": 200
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "65a86ed7-8fc9-426c-ac19-def6ccd0dce4"
+      }
+    },
+    "owner": "kaio.alexandre",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/65a86ed7-8fc9-426c-ac19-def6ccd0dce4"
+    }
   }
 }

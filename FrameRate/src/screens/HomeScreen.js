@@ -3,14 +3,22 @@ import { View, Text, StyleSheet, FlatList, Image, ScrollView, ActivityIndicator,
 import { Screen } from '../components';
 import MovieCard from '../components/MovieCard';
 import { colors, spacing, typography } from '../theme';
-import { getTrendingMovies, getPopularMovies, getTopRatedMovies } from '../services/tmdbService';
+import { getTrendingMovies, getNowPlayingMovies, getUpcomingMovies, getPopularMovies, getTopRatedMovies, getMoviesByGenre } from '../services/tmdbService';
 
 const RATE_COLOR = '#FFC83D';
 
 const SECTIONS = [
   { key: 'trending', title: 'Em alta esta semana', fetch: getTrendingMovies },
+  { key: 'nowPlaying', title: 'Em cartaz nos cinemas', fetch: getNowPlayingMovies },
   { key: 'popular', title: 'Populares', fetch: getPopularMovies },
   { key: 'topRated', title: 'Mais bem avaliados', fetch: getTopRatedMovies },
+  { key: 'action', title: 'Ação', fetch: () => getMoviesByGenre(28) },
+  { key: 'comedy', title: 'Comédia', fetch: () => getMoviesByGenre(35) },
+  { key: 'scifi', title: 'Ficção científica', fetch: () => getMoviesByGenre(878) },
+  { key: 'animation', title: 'Animação', fetch: () => getMoviesByGenre(16) },
+  { key: 'horror', title: 'Terror', fetch: () => getMoviesByGenre(27) },
+  { key: 'romance', title: 'Romance', fetch: () => getMoviesByGenre(10749) },
+  { key: 'drama', title: 'Drama', fetch: () => getMoviesByGenre(18) },
 ];
 
 const initialState = SECTIONS.reduce(
@@ -49,7 +57,7 @@ function HomeScreen({ navigation }) {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xl }} >
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xl }}>
       <View style={styles.header}>
         <View style={styles.brand}>
           <Image source={require('../../assets/framerate-logo.png')} style={styles.logoImage} resizeMode="contain" />
