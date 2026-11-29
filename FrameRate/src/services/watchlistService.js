@@ -2,7 +2,6 @@ import { collection, doc, setDoc, deleteDoc, query, where, getDocs, serverTimest
 import { db } from './firebase';
 
 const watchlistRef = collection(db, 'watchlist');
-
 const itemId = (userId, movieId) => `${userId}_${movieId}`;
 
 export async function addToWatchlist(userId, movie) {
