@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { Screen, AppButton } from '../components';
 import MovieCard from '../components/MovieCard';
@@ -86,6 +87,7 @@ function MovieDetailsScreen({ navigation, route }) {
   const movieId = route?.params?.movieId;
   const { user } = useAuth();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   // Estado global: avaliações, "Quero ver" e listas personalizadas
   const {
@@ -608,7 +610,10 @@ function MovieDetailsScreen({ navigation, route }) {
         onRequestClose={() => setListModalVisible(false)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setListModalVisible(false)}>
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
+          <Pressable
+            style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}
+            onPress={() => {}}
+          >
             <Text style={styles.modalTitle}>Adicionar à lista</Text>
             <Text style={styles.modalSubtitle} numberOfLines={1}>
               {movie.title}
