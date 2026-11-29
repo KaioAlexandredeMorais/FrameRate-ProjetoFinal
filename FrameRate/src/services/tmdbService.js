@@ -62,3 +62,28 @@ export async function getMovieDetails(movieId) {
 export async function getCollection(collectionId) {
   return request(`/collection/${collectionId}`);
 }
+
+export async function getNowPlayingMovies(page = 1) {
+  const data = await request('/movie/now_playing', { page, region: 'BR' });
+  return data.results;
+}
+
+export async function getUpcomingMovies(page = 1) {
+  const data = await request('/movie/upcoming', { page, region: 'BR' });
+  return data.results;
+}
+
+export async function getReleaseDate(movieId) {
+  const data = await request(`/movie/${movieId}`);
+  return data.release_date || null;
+}
+
+export async function getMoviesByGenre(genreId, page = 1) {
+  const data = await request('/discover/movie', {
+    with_genres: genreId,
+    sort_by: 'popularity.desc',
+    include_adult: false,
+    page,
+  });
+  return data.results;
+}
